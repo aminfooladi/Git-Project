@@ -3,6 +3,7 @@
 
 #include <algorithm>
 #include <cstddef>
+#include "MyArrayList.h"
 #include <stdexcept>
 
 template <typename K, typename V>
@@ -17,7 +18,8 @@ private:
         Node* right;
         int height;
         Node(const K& k, const V& v)
-            : key(k), value(v), left(nullptr), right(nullptr), height(1) {}
+            : key(k), value(v), left(nullptr), right(nullptr), height(1) {
+        }
     };
 
     Node* root;
@@ -149,6 +151,14 @@ private:
         copyNodes(node->right);
     }
 
+    void collectKeysInOrder(const Node* node, MyArrayList<K>& keys) const
+    {
+        if (node == nullptr) return;
+        collectKeysInOrder(node->left, keys);
+        keys.pushBack(node->key);
+        collectKeysInOrder(node->right, keys);
+    }
+
 public:
     AVLTree() : root(nullptr), nodeCount(0) {}
 
@@ -200,6 +210,13 @@ public:
     std::size_t size() const { return nodeCount; }
     bool isEmpty() const { return root == nullptr; }
     int getHeight() const { return heightOf(root); }
+
+    MyArrayList<K> getKeysInOrder() const
+    {
+        MyArrayList<K> keys;
+        collectKeysInOrder(root, keys);
+        return keys;
+    }
 
     int getBalanceFactor(const K& key) const
     {

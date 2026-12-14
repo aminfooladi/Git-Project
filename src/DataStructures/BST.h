@@ -2,6 +2,7 @@
 #define MY_BST_H
 
 #include <cstddef>
+#include "MyArrayList.h"
 
 template <typename K, typename V>
 class BST
@@ -14,7 +15,8 @@ private:
         Node* left;
         Node* right;
         Node(const K& k, const V& v)
-            : key(k), value(v), left(nullptr), right(nullptr) {}
+            : key(k), value(v), left(nullptr), right(nullptr) {
+        }
     };
 
     Node* root;
@@ -96,6 +98,14 @@ private:
         copyInOrder(node->right);
     }
 
+    void collectKeysInOrder(const Node* node, MyArrayList<K>& keys) const
+    {
+        if (node == nullptr) return;
+        collectKeysInOrder(node->left, keys);
+        keys.pushBack(node->key);
+        collectKeysInOrder(node->right, keys);
+    }
+
 public:
     BST() : root(nullptr), nodeCount(0) {}
 
@@ -146,6 +156,13 @@ public:
 
     std::size_t size() const { return nodeCount; }
     bool isEmpty() const { return root == nullptr; }
+
+    MyArrayList<K> getKeysInOrder() const
+    {
+        MyArrayList<K> keys;
+        collectKeysInOrder(root, keys);
+        return keys;
+    }
 
     void clear()
     {
