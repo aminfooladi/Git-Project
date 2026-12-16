@@ -40,6 +40,7 @@ public:
     const TrackedFile* findFile(const string& filePath) const;
     bool hasFile(const string& filePath) const;
     int getFileCount() const;
+    MyArrayList<string> getFilePathsInOrder() const;
     bool hasFiles() const;
     void clearFiles();
 
