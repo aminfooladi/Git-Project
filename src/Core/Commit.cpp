@@ -99,14 +99,14 @@ int Commit::getFileCount() const
     return static_cast<int>(files.size());
 }
 
-MyArrayList<string> Commit::getFilePathsInOrder() const
-{
-    return files.getKeysInOrder();
-}
-
 bool Commit::hasFiles() const
 {
     return !files.isEmpty();
+}
+
+const AVLTree<string, TrackedFile>& Commit::getFiles() const
+{
+    return files;
 }
 
 void Commit::clearFiles()

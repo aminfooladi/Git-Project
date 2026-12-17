@@ -40,8 +40,8 @@ public:
     const TrackedFile* findFile(const string& filePath) const;
     bool hasFile(const string& filePath) const;
     int getFileCount() const;
-    MyArrayList<string> getFilePathsInOrder() const;
     bool hasFiles() const;
+    const AVLTree<string, TrackedFile>& getFiles() const;
     void clearFiles();
 
     bool isValid() const;

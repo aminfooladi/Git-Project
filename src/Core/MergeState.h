@@ -27,6 +27,7 @@ public:
     void setSourceBranch(const string& source);
     void setBaseCommitId(const string& base);
     void setSourceHeadCommitId(const string& sourceHead);
+    void start(const string& source, const string& base, const string& sourceHead);
 
     bool addConflict(const Conflict& conflict);
     Conflict* findConflict(const string& filePath);
@@ -34,6 +35,7 @@ public:
     bool removeConflict(const string& filePath);
     int getConflictCount() const;
     bool hasConflicts() const;
+    MyLinkedList<Conflict>::Node* getFirstConflict() const;
     bool areAllResolved() const;
     void finish();
 };

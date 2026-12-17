@@ -47,6 +47,15 @@ void MergeState::setSourceHeadCommitId(const string& sourceHead)
     sourceHeadCommitId = sourceHead;
 }
 
+void MergeState::start(const string& source, const string& base, const string& sourceHead)
+{
+    conflicts.clear();
+    sourceBranch = source;
+    baseCommitId = base;
+    sourceHeadCommitId = sourceHead;
+    active = true;
+}
+
 bool MergeState::addConflict(const Conflict& conflict)
 {
     if (!active || !conflict.isValid() || findConflict(conflict.getFilePath()) != nullptr)
@@ -120,6 +129,11 @@ int MergeState::getConflictCount() const
 bool MergeState::hasConflicts() const
 {
     return !conflicts.isEmpty();
+}
+
+MyLinkedList<Conflict>::Node* MergeState::getFirstConflict() const
+{
+    return conflicts.getHead();
 }
 
 bool MergeState::areAllResolved() const
