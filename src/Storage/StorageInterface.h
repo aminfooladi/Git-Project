@@ -12,6 +12,9 @@ class StorageInterface
 public:
     virtual ~StorageInterface() = default;
 
+    virtual string getMetadataPath() const = 0;
+    virtual void setRepositoryPath(const string& repositoryPath) = 0;
+
     virtual bool initialize() = 0;
     virtual bool isInitialized() const = 0;
     virtual bool saveRepository(const Repository& repository) = 0;
@@ -20,8 +23,12 @@ public:
     virtual bool savePullRequests(const MyArrayList<PullRequest>& requests) = 0;
     virtual bool loadPullRequests(MyArrayList<PullRequest>& requests) = 0;
 
-    virtual bool saveFileContent(const string& commitId, const string& path, const string& content) = 0;
-    virtual bool loadFileContent(const string& commitId, const string& path, string& content) const = 0;
+    virtual bool saveFileContent(const string& commitId,
+        const string& path,
+        const string& content) = 0;
+    virtual bool loadFileContent(const string& commitId,
+        const string& path,
+        string& content) const = 0;
 };
 
 #endif

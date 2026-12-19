@@ -19,7 +19,8 @@ private:
 public:
     explicit RepositoryStorage(const string& repositoryPath);
 
-    string getMetadataPath() const;
+    string getMetadataPath() const override;
+    void setRepositoryPath(const string& repositoryPath) override;
 
     bool initialize() override;
     bool isInitialized() const override;
@@ -29,8 +30,12 @@ public:
     bool savePullRequests(const MyArrayList<PullRequest>& requests) override;
     bool loadPullRequests(MyArrayList<PullRequest>& requests) override;
 
-    bool saveFileContent(const string& commitId, const string& path, const string& content) override;
-    bool loadFileContent(const string& commitId, const string& path, string& content) const override;
+    bool saveFileContent(const string& commitId,
+        const string& path,
+        const string& content) override;
+    bool loadFileContent(const string& commitId,
+        const string& path,
+        string& content) const override;
 };
 
 #endif
