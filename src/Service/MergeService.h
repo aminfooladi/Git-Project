@@ -20,6 +20,7 @@ public:
     void merge(const string& sourceBranch);
     void resolve(const string& path, const string& choice);
     void abort();
+    string getConflicts() const;
 };
 
 #endif

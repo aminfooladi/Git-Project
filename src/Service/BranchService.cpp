@@ -164,3 +164,8 @@ string BranchService::list() const
 
     return out.str();
 }
+
+bool BranchService::isBranch(const string& name) const
+{
+    return repository.getBranches().find(name) != nullptr;
+}

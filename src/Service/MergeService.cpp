@@ -403,3 +403,23 @@ void MergeService::abort()
         throw MergeException("Could not persist merge abort.");
     }
 }
+
+string MergeService::getConflicts() const
+{
+    if (!repository.getMergeState().isActive())
+    {
+        return "";
+    }
+
+    string result;
+    MyLinkedList<Conflict>::Node* current =
+        repository.getMergeState().getFirstConflict();
+
+    while (current != nullptr)
+    {
+        result += "  " + current->data.getFilePath() + "\n";
+        current = current->next;
+    }
+
+    return result;
+}
