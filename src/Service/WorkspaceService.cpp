@@ -29,7 +29,7 @@ string WorkspaceService::absolutePath(const string& relative) const
         root / filesystem::u8path(relative));
     filesystem::path rel = full.lexically_relative(root);
 
-    if (rel.empty() || rel.native().find("..") == 0)
+    if (rel.empty() || rel.generic_u8string().find("..") == 0)
     {
         throw WorkspaceException("Path is outside the working area.");
     }
