@@ -2,6 +2,8 @@
 #include "ServiceUtils.h"
 #include "../DataStructures/MyPriorityQueue.h"
 #include <sstream>
+#include "../Algorithms/DiffEngine.h"
+#include "../Storage/FileManager.h"
 
 namespace
 {
@@ -22,6 +24,43 @@ namespace
             return time < other.time;
         }
     };
+}
+
+namespace
+{
+    string formatDiff(const string& path, const string& type,
+        const string& oldContent, const string& newContent)
+    {
+        string result = path + " (" + type + ")\n";
+
+        if (type == "ADDED")
+        {
+            string line;
+            istringstream input(newContent);
+
+            while (getline(input, line))
+            {
+                result += "+" + line + "\n";
+            }
+        }
+        else if (type == "DELETED")
+        {
+            string line;
+            istringstream input(oldContent);
+
+            while (getline(input, line))
+            {
+                result += "-" + line + "\n";
+            }
+        }
+        else
+        {
+            result += DiffEngine::createLineDiff(oldContent, newContent);
+        }
+
+        result += "\n";
+        return result;
+    }
 }
 
 HistoryService::HistoryService(const Repository& repo, const StorageInterface& store)
@@ -143,4 +182,164 @@ string HistoryService::search(const string& keyword) const
     }
 
     return out.str();
+}
+
+string HistoryService::diff(const string& path, bool stagedOnly) const
+{
+    if (!storage.isInitialized())
+    {
+        throw RepositoryException("Not a mygit repository.");
+    }
+
+    const Commit* head = ServiceUtils::headCommit(repository);
+    string result;
+
+    if (stagedOnly)
+    {
+        MyArrayList<string> stagedPaths = repository.getStagingArea().getPathsInOrder();
+
+        for (size_t i = 0; i < stagedPaths.size(); ++i)
+        {
+            string currentPath = stagedPaths[i];
+
+            if (!path.empty() && currentPath != path && currentPath.find(path + "/") != 0)
+            {
+                continue;
+            }
+
+            const StagingEntry* entry = repository.getStagingArea().find(currentPath);
+            string oldContent;
+
+            if (head)
+            {
+                const TrackedFile* oldFile = head->findFile(currentPath);
+
+                if (oldFile)
+                {
+                    oldContent = ServiceUtils::readTracked(
+                        storage, repository.getHeadCommitId(), *oldFile);
+                }
+            }
+
+            string newContent;
+
+            if (entry->getChangeType() != "DELETED")
+            {
+                string stagedPath = storage.getMetadataPath() + "/staging/files/" + currentPath;
+
+                if (!FileManager::readFile(stagedPath, newContent))
+                {
+                    throw RepositoryException("Could not read staged file: " + currentPath);
+                }
+            }
+
+            result += formatDiff(currentPath, entry->getChangeType(), oldContent, newContent);
+        }
+    }
+    else
+    {
+        MyArrayList<string> allPaths;
+
+        if (head)
+        {
+            MyArrayList<string> headPaths = head->getFiles().getKeysInOrder();
+
+            for (size_t i = 0; i < headPaths.size(); ++i)
+            {
+                allPaths.pushBack(headPaths[i]);
+            }
+        }
+
+        MyArrayList<string> stagedPaths = repository.getStagingArea().getPathsInOrder();
+
+        for (size_t i = 0; i < stagedPaths.size(); ++i)
+        {
+            bool exists = false;
+
+            for (size_t j = 0; j < allPaths.size(); ++j)
+            {
+                if (allPaths[j] == stagedPaths[i])
+                {
+                    exists = true;
+                }
+            }
+
+            if (!exists)
+            {
+                allPaths.pushBack(stagedPaths[i]);
+            }
+        }
+
+        for (size_t i = 0; i < allPaths.size(); ++i)
+        {
+            string currentPath = allPaths[i];
+
+            if (!path.empty() && currentPath != path && currentPath.find(path + "/") != 0)
+            {
+                continue;
+            }
+
+            const StagingEntry* staged = repository.getStagingArea().find(currentPath);
+            const TrackedFile* tracked = head ? head->findFile(currentPath) : nullptr;
+            string oldContent;
+            string newContent;
+
+            if (tracked)
+            {
+                oldContent = ServiceUtils::readTracked(
+                    storage, repository.getHeadCommitId(), *tracked);
+            }
+
+            string fullPath = repository.getRootPath() + "/" + currentPath;
+
+            if (FileManager::exists(fullPath))
+            {
+                newContent = ServiceUtils::readWorking(fullPath);
+            }
+
+            if (staged && staged->getChangeType() == "DELETED")
+            {
+                newContent = "";
+            }
+
+            if (!tracked && !FileManager::exists(fullPath) && !staged)
+            {
+                continue;
+            }
+
+            if (oldContent == newContent && !staged)
+            {
+                continue;
+            }
+
+            string type;
+
+            if (!tracked && FileManager::exists(fullPath))
+            {
+                type = "ADDED";
+            }
+            else if (tracked && !FileManager::exists(fullPath))
+            {
+                type = "DELETED";
+            }
+            else
+            {
+                type = "MODIFIED";
+            }
+
+            if (staged)
+            {
+                type = staged->getChangeType();
+            }
+
+            result += formatDiff(currentPath, type, oldContent, newContent);
+        }
+    }
+
+    if (result.empty())
+    {
+        return "No changes.\n";
+    }
+
+    return result;
 }

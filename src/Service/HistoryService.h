@@ -18,6 +18,7 @@ public:
     string log() const;
     string show(const string& commitId) const;
     string search(const string& keyword) const;
+    string diff(const string& path = "", bool stagedOnly = false) const;
 };
 
 #endif

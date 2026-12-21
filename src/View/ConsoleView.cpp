@@ -114,7 +114,8 @@ void ConsoleView::printHelp(ostream& out) const
         << "  git pull-request <source> <target> -m \"<title>\"\n"
         << "  git pull-request --list\n"
         << "  git pull-request --accept <id>\n"
-        << "  git pull-request --reject <id>\n";
+        << "  git pull-request --reject <id>\n"
+        << "  git diff [--staged] [<path>]\n";
 }
 
 bool ConsoleView::requireRepository(ostream& out) const
@@ -325,6 +326,39 @@ bool ConsoleView::execute(const MyArrayList<string>& args, ostream& out)
 
                 out << historyService.search(args[2]);
             }
+
+            else if (command == "diff")
+            {
+                bool stagedOnly = false;
+                string path;
+
+                if (args.size() == 2)
+                {
+                }
+                else if (args.size() == 3)
+                {
+                    if (args[2] == "--staged")
+                    {
+                        stagedOnly = true;
+                    }
+                    else
+                    {
+                        path = args[2];
+                    }
+                }
+                else if (args.size() == 4 && args[2] == "--staged")
+                {
+                    stagedOnly = true;
+                    path = args[3];
+                }
+                else
+                {
+                    throw VcsException("Usage: git diff [--staged] [<path>]");
+                }
+
+                out << historyService.diff(path, stagedOnly);
+            }
+
             else if (command == "remote")
             {
                 if (args.size() != 3)
