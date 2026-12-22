@@ -20,6 +20,7 @@ public:
     void create(const string& name);
     void checkout(const string& nameOrCommit);
     string list() const;
+    string tree() const;
     bool isBranch(const string& name) const;
 };
 

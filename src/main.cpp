@@ -1,4 +1,5 @@
 #include <iostream>
+#include <Windows.h>
 #include <string>
 #include <filesystem>
 #include "Core/Repository.h"
@@ -9,6 +10,10 @@ using namespace std;
 
 int main(int argc, char* argv[])
 {
+
+    SetConsoleOutputCP(CP_UTF8);
+
+
     string rootPath;
 
     if (argc >= 2)

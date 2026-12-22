@@ -4,6 +4,61 @@
 #include <filesystem>
 #include <sstream>
 
+namespace
+{
+    void printBranchTree(BranchTree::BranchNode* node,
+        const string& prefix,
+        bool isLast,
+        const string& activeBranch,
+        bool detached,
+        ostringstream& out)
+    {
+        if (node == nullptr)
+        {
+            return;
+        }
+
+        bool isActive = (!detached && node->name == activeBranch);
+
+        out << prefix;
+
+        if (isLast)
+        {
+            out << "└── ";
+        }
+        else
+        {
+            out << "├── ";
+        }
+
+        if (isActive)
+        {
+            out << "* ";
+        }
+
+        out << node->name;
+
+        if (!node->headCommitId.empty())
+        {
+            out << " (" << node->headCommitId.substr(0, 7) << ")";
+        }
+
+        out << "\n";
+
+        string childPrefix = prefix + (isLast ? "    " : "│   ");
+
+        BranchTree::BranchNode* child = node->firstChild;
+
+        while (child != nullptr)
+        {
+            bool childIsLast = (child->nextSibling == nullptr);
+            printBranchTree(child, childPrefix, childIsLast, activeBranch, detached, out);
+            child = child->nextSibling;
+        }
+    }
+}
+
+
 BranchService::BranchService(Repository& repo, StorageInterface& store)
     : repository(repo), storage(store)
 {
@@ -160,6 +215,40 @@ string BranchService::list() const
         {
             out << "  " << names[i] << '\n';
         }
+    }
+
+    return out.str();
+}
+
+string BranchService::tree() const
+{
+    BranchTree::BranchNode* root = repository.getBranches().getRoot();
+
+    if (root == nullptr)
+    {
+        return "";
+    }
+
+    ostringstream out;
+    string activeBranch = repository.getHeadBranch();
+    bool detached = repository.isDetachedHead();
+
+    out << root->name;
+
+    if (!root->headCommitId.empty())
+    {
+        out << " (" << root->headCommitId.substr(0, 7) << ")";
+    }
+
+    out << "\n";
+
+    BranchTree::BranchNode* child = root->firstChild;
+
+    while (child != nullptr)
+    {
+        bool childIsLast = (child->nextSibling == nullptr);
+        printBranchTree(child, "", childIsLast, activeBranch, detached, out);
+        child = child->nextSibling;
     }
 
     return out.str();

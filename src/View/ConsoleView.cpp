@@ -393,7 +393,7 @@ bool ConsoleView::execute(const MyArrayList<string>& args, ostream& out)
             {
                 if (args.size() == 2)
                 {
-                    out << branchService.list();
+                    out << branchService.tree();
                 }
                 else if (args.size() == 3)
                 {
