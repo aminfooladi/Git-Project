@@ -24,11 +24,11 @@ namespace
 
         if (isLast)
         {
-            out << "└── ";
+            out << "`-- ";
         }
         else
         {
-            out << "├── ";
+            out << "|-- ";
         }
 
         if (isActive)
@@ -40,12 +40,17 @@ namespace
 
         if (!node->headCommitId.empty())
         {
-            out << " (" << node->headCommitId.substr(0, 7) << ")";
+            out << " [HEAD: " << node->headCommitId.substr(0, 7) << "]";
+        }
+
+        if (!node->forkCommitId.empty())
+        {
+            out << " [Fork: " << node->forkCommitId.substr(0, 7) << "]";
         }
 
         out << "\n";
 
-        string childPrefix = prefix + (isLast ? "    " : "│   ");
+        string childPrefix = prefix + (isLast ? "    " : "|   ");
 
         BranchTree::BranchNode* child = node->firstChild;
 
@@ -233,11 +238,23 @@ string BranchService::tree() const
     string activeBranch = repository.getHeadBranch();
     bool detached = repository.isDetachedHead();
 
+    if (detached)
+    {
+        out << "HEAD detached at " << repository.getHeadCommitId().substr(0, 7) << "\n";
+    }
+
+    bool rootActive = (!detached && root->name == activeBranch);
+
+    if (rootActive)
+    {
+        out << "* ";
+    }
+
     out << root->name;
 
     if (!root->headCommitId.empty())
     {
-        out << " (" << root->headCommitId.substr(0, 7) << ")";
+        out << " [HEAD: " << root->headCommitId.substr(0, 7) << "]";
     }
 
     out << "\n";
