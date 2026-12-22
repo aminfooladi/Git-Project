@@ -284,7 +284,20 @@ string HistoryService::diff(const string& path, bool stagedOnly) const
             string oldContent;
             string newContent;
 
-            if (tracked)
+            // نسخه‌ی مبنا: اگر staged هست، از staging/files/؛ وگرنه از HEAD
+            if (staged)
+            {
+                if (staged->getChangeType() != "DELETED")
+                {
+                    string stagedPath = storage.getMetadataPath() + "/staging/files/" + currentPath;
+
+                    if (!FileManager::readFile(stagedPath, oldContent))
+                    {
+                        throw RepositoryException("Could not read staged file: " + currentPath);
+                    }
+                }
+            }
+            else if (tracked)
             {
                 oldContent = ServiceUtils::readTracked(
                     storage, repository.getHeadCommitId(), *tracked);

@@ -28,11 +28,116 @@ static string addEndingNewline(const string& content)
 
 string DiffEngine::createConflict(const string& ours, const string& theirs)
 {
-    string result = "<<<<<<< ours\n";
-    result += addEndingNewline(ours);
-    result += "=======\n";
-    result += addEndingNewline(theirs);
-    result += ">>>>>>> theirs\n";
+    MyArrayList<string> oursLines = splitLines(ours);
+    MyArrayList<string> theirsLines = splitLines(theirs);
+
+    size_t oursSize = oursLines.size();
+    size_t theirsSize = theirsLines.size();
+
+    int** lcs = new int* [oursSize + 1];
+
+    for (size_t i = 0; i <= oursSize; i++)
+    {
+        lcs[i] = new int[theirsSize + 1];
+
+        for (size_t j = 0; j <= theirsSize; j++)
+        {
+            lcs[i][j] = 0;
+        }
+    }
+
+    for (size_t i = oursSize; i > 0; i--)
+    {
+        for (size_t j = theirsSize; j > 0; j--)
+        {
+            if (oursLines[i - 1] == theirsLines[j - 1])
+            {
+                lcs[i - 1][j - 1] = lcs[i][j] + 1;
+            }
+            else if (lcs[i][j - 1] > lcs[i - 1][j])
+            {
+                lcs[i - 1][j - 1] = lcs[i][j - 1];
+            }
+            else
+            {
+                lcs[i - 1][j - 1] = lcs[i - 1][j];
+            }
+        }
+    }
+
+    string result;
+    size_t i = 0;
+    size_t j = 0;
+
+    while (i < oursSize || j < theirsSize)
+    {
+        if (i < oursSize && j < theirsSize && oursLines[i] == theirsLines[j])
+        {
+            result += oursLines[i] + "\n";
+            i++;
+            j++;
+        }
+        else
+        {
+            result += "<<<<<<< ours\n";
+
+            while (i < oursSize && (j == theirsSize || oursLines[i] != theirsLines[j]))
+            {
+                bool inTheirs = false;
+
+                for (size_t k = j; k < theirsSize; k++)
+                {
+                    if (oursLines[i] == theirsLines[k])
+                    {
+                        inTheirs = true;
+                        break;
+                    }
+                }
+
+                if (inTheirs)
+                {
+                    break;
+                }
+
+                result += oursLines[i] + "\n";
+                i++;
+            }
+
+            result += "=======\n";
+
+            while (j < theirsSize && (i == oursSize || oursLines[i] != theirsLines[j]))
+            {
+                bool inOurs = false;
+
+                for (size_t k = i; k < oursSize; k++)
+                {
+                    if (theirsLines[j] == oursLines[k])
+                    {
+                        inOurs = true;
+                        break;
+                    }
+                }
+
+                if (inOurs)
+                {
+                    break;
+                }
+
+                result += theirsLines[j] + "\n";
+                j++;
+            }
+
+            result += ">>>>>>> theirs\n";
+        }
+    }
+
+    for (size_t k = 0; k <= oursSize; k++)
+    {
+        delete[] lcs[k];
+    }
+
+    delete[] lcs;
+
     return result;
 }
 
