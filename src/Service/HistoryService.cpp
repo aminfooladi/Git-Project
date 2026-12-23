@@ -2,8 +2,11 @@
 #include "ServiceUtils.h"
 #include "../DataStructures/MyPriorityQueue.h"
 #include <sstream>
+#include <cctype>
 #include "../Algorithms/DiffEngine.h"
 #include "../Storage/FileManager.h"
+#include "../DataStructures/MyTrie.h"
+#include "../DataStructures/MyHashMap.h"
 
 namespace
 {
@@ -179,6 +182,137 @@ string HistoryService::search(const string& keyword) const
     {
         SearchHit hit = hits.pop();
         out << hit.id << " (score " << hit.score << "): " << hit.message << '\n';
+    }
+
+    return out.str();
+}
+
+string HistoryService::searchPrefix(const string& prefix) const
+{
+    if (prefix.empty())
+    {
+        throw RepositoryException("Search prefix cannot be empty.");
+    }
+
+    MyTrie commitTrie;
+    MyTrie branchTrie;
+
+    MyArrayList<string> commitIds = repository.getCommits().getKeysInOrder();
+
+    for (size_t i = 0; i < commitIds.size(); ++i)
+    {
+        const Commit* commit = repository.findCommit(commitIds[i]);
+
+        if (!commit)
+        {
+            continue;
+        }
+
+        string message = commit->getMessage();
+        string lowerMessage;
+
+        for (size_t j = 0; j < message.size(); ++j)
+        {
+            lowerMessage += static_cast<char>(
+                tolower(static_cast<unsigned char>(message[j])));
+        }
+
+        size_t pos = 0;
+
+        while (pos < lowerMessage.size())
+        {
+            while (pos < lowerMessage.size() &&
+                !isalpha(static_cast<unsigned char>(lowerMessage[pos])))
+            {
+                pos++;
+            }
+
+            size_t start = pos;
+
+            while (pos < lowerMessage.size() &&
+                isalpha(static_cast<unsigned char>(lowerMessage[pos])))
+            {
+                pos++;
+            }
+
+            if (pos > start)
+            {
+                string token = lowerMessage.substr(start, pos - start);
+                commitTrie.insert(token, commitIds[i]);
+            }
+        }
+    }
+
+    MyArrayList<string> branchNames = repository.getBranches().getBranchNames();
+
+    for (size_t i = 0; i < branchNames.size(); ++i)
+    {
+        branchTrie.insert(branchNames[i], branchNames[i]);
+    }
+
+    string lowerPrefix;
+
+    for (size_t i = 0; i < prefix.size(); ++i)
+    {
+        lowerPrefix += static_cast<char>(
+            tolower(static_cast<unsigned char>(prefix[i])));
+    }
+
+    MyArrayList<string> matchedBranches = branchTrie.searchPrefix(lowerPrefix);
+    MyArrayList<string> matchedCommits = commitTrie.searchPrefix(lowerPrefix);
+
+    ostringstream out;
+    out << "Branches matching prefix '" << prefix << "':\n";
+
+    if (matchedBranches.isEmpty())
+    {
+        out << "  (none)\n";
+    }
+    else
+    {
+        for (size_t i = 0; i < matchedBranches.size(); ++i)
+        {
+            out << "  " << matchedBranches[i] << "\n";
+        }
+    }
+
+    out << "\nCommits matching prefix '" << prefix << "':\n";
+
+    if (matchedCommits.isEmpty())
+    {
+        out << "  (none)\n";
+    }
+    else
+    {
+        MyHashMap<string, bool> seen;
+        MyPriorityQueue<SearchHit> hits;
+
+        for (size_t i = 0; i < matchedCommits.size(); ++i)
+        {
+            if (seen.contains(matchedCommits[i]))
+            {
+                continue;
+            }
+
+            seen.insert(matchedCommits[i], true);
+            const Commit* commit = repository.findCommit(matchedCommits[i]);
+
+            if (commit)
+            {
+                SearchHit hit;
+                hit.score = 1;
+                hit.time = commit->getTimestamp();
+                hit.id = matchedCommits[i];
+                hit.message = commit->getMessage();
+                hits.push(hit);
+            }
+        }
+
+        while (!hits.isEmpty())
+        {
+            SearchHit hit = hits.pop();
+            out << "  " << hit.id << ": " << hit.message << "\n";
+        }
     }
 
     return out.str();

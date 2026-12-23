@@ -101,6 +101,7 @@ void ConsoleView::printHelp(ostream& out) const
         << "  git log\n"
         << "  git show <commit_id>\n"
         << "  git search \"<keyword>\"\n"
+        << "  git search --prefix \"<prefix>\"\n"
         << "  git remote <remote_path>\n"
         << "  git clone <remote_path> <local_path>\n"
         << "  git push <branch_name>\n"
@@ -319,14 +320,19 @@ bool ConsoleView::execute(const MyArrayList<string>& args, ostream& out)
             }
             else if (command == "search")
             {
-                if (args.size() != 3)
+                if (args.size() == 3 && args[2] != "--prefix")
                 {
-                    throw VcsException("Usage: git search \"<keyword>\"");
+                    out << historyService.search(args[2]);
                 }
-
-                out << historyService.search(args[2]);
+                else if (args.size() == 4 && args[2] == "--prefix")
+                {
+                    out << historyService.searchPrefix(args[3]);
+                }
+                else
+                {
+                    throw VcsException("Usage: git search \"<keyword>\" | git search --prefix \"<prefix>\"");
+                }
             }
-
             else if (command == "diff")
             {
                 bool stagedOnly = false;
