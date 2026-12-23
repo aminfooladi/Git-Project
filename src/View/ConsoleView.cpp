@@ -116,7 +116,8 @@ void ConsoleView::printHelp(ostream& out) const
         << "  git pull-request --list\n"
         << "  git pull-request --accept <id>\n"
         << "  git pull-request --reject <id>\n"
-        << "  git diff [--staged] [<path>]\n";
+        << "  git diff [--staged] [<path>]\n"
+        << "  git blocks <path>\n";
 }
 
 bool ConsoleView::requireRepository(ostream& out) const
@@ -364,7 +365,15 @@ bool ConsoleView::execute(const MyArrayList<string>& args, ostream& out)
 
                 out << historyService.diff(path, stagedOnly);
             }
+            else if (command == "blocks")
+            {
+                if (args.size() != 3)
+                {
+                    throw VcsException("Usage: git blocks <path>");
+                }
 
+                out << workspaceService.blocks(args[2]);
+            }
             else if (command == "remote")
             {
                 if (args.size() != 3)

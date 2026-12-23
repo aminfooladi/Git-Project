@@ -1,4 +1,5 @@
 #include "WorkspaceService.h"
+#include "../Algorithms/MerkleTree.h"
 #include "ServiceUtils.h"
 #include <filesystem>
 #include <sstream>
@@ -478,4 +479,66 @@ bool WorkspaceService::isClean() const
     }
 
     return true;
+}
+
+string WorkspaceService::blocks(const string& path) const
+{
+    ensureReady();
+
+    if (!ServiceUtils::safeRelative(path))
+    {
+        throw WorkspaceException("Invalid path.");
+    }
+
+    string fullPath = absolutePath(path);
+
+    if (!FileManager::exists(fullPath))
+    {
+        throw WorkspaceException("File does not exist: " + path);
+    }
+
+    string currentContent = ServiceUtils::readWorking(fullPath);
+
+    const Commit* head = ServiceUtils::headCommit(repository);
+    string oldContent;
+
+    if (head)
+    {
+        const TrackedFile* tracked = head->findFile(path);
+
+        if (tracked)
+        {
+            oldContent = ServiceUtils::readTracked(
+                storage, repository.getHeadCommitId(), *tracked);
+        }
+    }
+
+    MerkleTree tree;
+    tree.buildFromContent(currentContent, 1024);
+
+    ostringstream out;
+    out << "File: " << path << "\n";
+    out << "Blocks: " << tree.getBlockCount() << "\n";
+    out << "Block size: " << tree.getBlockSize() << " bytes\n";
+    out << "Root hash: " << tree.getRootHash() << "\n";
+
+    MyArrayList<size_t> changed = tree.getChangedBlocks(oldContent, currentContent);
+
+    if (changed.isEmpty())
+    {
+        out << "Changed blocks: (none)\n";
+    }
+    else
+    {
+        out << "Changed blocks:";
+
+        for (size_t i = 0; i < changed.size(); ++i)
+        {
+            out << " " << changed[i];
+        }
+
+        out << "\n";
+    }
+
+    return out.str();
 }

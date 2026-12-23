@@ -418,7 +418,6 @@ string HistoryService::diff(const string& path, bool stagedOnly) const
             string oldContent;
             string newContent;
 
-            // نسخه‌ی مبنا: اگر staged هست، از staging/files/؛ وگرنه از HEAD
             if (staged)
             {
                 if (staged->getChangeType() != "DELETED")

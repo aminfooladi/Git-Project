@@ -24,6 +24,7 @@ public:
     string listFiles() const;
     void restore(const string& path, bool stagedOnly = false);
     bool isClean() const;
+    string blocks(const string& path) const;
 };
 
 #endif

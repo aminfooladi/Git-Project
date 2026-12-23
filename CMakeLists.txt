@@ -38,7 +38,7 @@ add_executable(mygit
     src/Service/MergeService.cpp
     src/Service/RemoteService.cpp
     src/View/ConsoleView.cpp
-)
+ "src/DataStructures/MyTrie.h" "src/DataStructures/MyTrie.cpp" "src/Algorithms/MerkleTree.h" "src/Algorithms/MerkleTree.cpp")
 
 target_include_directories(mygit PRIVATE src)
 target_link_libraries(mygit PRIVATE OpenSSL::Crypto OpenSSL::SSL)
