@@ -354,7 +354,7 @@ void RemoteService::pull(const string& branchName)
                 branchName, repository.getBranches().getRoot()->name, localHead);
         }
     }
-
+    ServiceUtils::recordUndo(repository, storage);
     for (size_t i = pending.size(); i > 0; --i)
     {
         repository.getBranches().addCommit(branchName, pending[i - 1]);

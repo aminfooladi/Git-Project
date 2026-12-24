@@ -844,3 +844,44 @@ bool RepositoryStorage::loadFileContent(const string& commitId,
     string filePath = commitDirectory(commitId) + "/files/" + path;
     return FileManager::readFile(filePath, content);
 }
+
+bool RepositoryStorage::saveUndoStack(const MyArrayList<string>& stack)
+{
+    ofstream out(fs::u8path(metadataPath + "/UNDO_STACK"), ios::binary | ios::trunc);
+
+    if (!out)
+    {
+        return false;
+    }
+
+    for (size_t i = 0; i < stack.size(); ++i)
+    {
+        if (!writeLine(out, stack[i]))
+        {
+            return false;
+        }
+    }
+
+    return out.good();
+}
+
+bool RepositoryStorage::loadUndoStack(MyArrayList<string>& stack)
+{
+    stack.clear();
+
+    ifstream in(fs::u8path(metadataPath + "/UNDO_STACK"), ios::binary);
+
+    if (!in)
+    {
+        return true;
+    }
+
+    string line;
+
+    while (readLine(in, line))
+    {
+        stack.pushBack(line);
+    }
+
+    return true;
+}

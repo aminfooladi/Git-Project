@@ -10,7 +10,8 @@ ConsoleView::ConsoleView(const string& path,
     BranchService& branch,
     HistoryService& history,
     MergeService& merge,
-    RemoteService& remote)
+    RemoteService& remote,
+    ResetService& reset)
     : rootPath(path),
     repositoryService(repository),
     workspaceService(workspace),
@@ -18,7 +19,8 @@ ConsoleView::ConsoleView(const string& path,
     branchService(branch),
     historyService(history),
     mergeService(merge),
-    remoteService(remote)
+    remoteService(remote),
+    resetService(reset)
 {
 }
 
@@ -117,7 +119,9 @@ void ConsoleView::printHelp(ostream& out) const
         << "  git pull-request --accept <id>\n"
         << "  git pull-request --reject <id>\n"
         << "  git diff [--staged] [<path>]\n"
-        << "  git blocks <path>\n";
+        << "  git blocks <path>\n"
+        << "  git reset [--soft | --mixed | --hard] <commit_id>\n"
+        << "  git reset --undo\n";
 }
 
 bool ConsoleView::requireRepository(ostream& out) const
@@ -364,6 +368,34 @@ bool ConsoleView::execute(const MyArrayList<string>& args, ostream& out)
                 }
 
                 out << historyService.diff(path, stagedOnly);
+            }
+            else if (command == "reset")
+            {
+                if (args.size() == 3 && args[2] == "--undo")
+                {
+                    resetService.undo();
+                    out << "Undo completed.\n";
+                }
+                else if (args.size() == 3)
+                {
+                    if (args[2] == "--soft" || args[2] == "--mixed" || args[2] == "--hard")
+                    {
+                        throw VcsException("Usage: git reset [--soft | --mixed | --hard] <commit_id>");
+                    }
+
+                    resetService.reset(args[2], "mixed");
+                    out << "Reset completed (mixed).\n";
+                }
+                else if (args.size() == 4)
+                {
+                    string mode = args[2].substr(2);
+                    resetService.reset(args[3], mode);
+                    out << "Reset completed (" << mode << ").\n";
+                }
+                else
+                {
+                    throw VcsException("Usage: git reset [--soft | --mixed | --hard] <commit_id> | git reset --undo");
+                }
             }
             else if (command == "blocks")
             {

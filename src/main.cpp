@@ -10,9 +10,7 @@ using namespace std;
 
 int main(int argc, char* argv[])
 {
-
     SetConsoleOutputCP(CP_UTF8);
-
 
     string rootPath;
 
@@ -40,6 +38,7 @@ int main(int argc, char* argv[])
     HistoryService historyService(repository, storage);
     MergeService mergeService(repository, storage);
     RemoteService remoteService(repository, storage);
+    ResetService resetService(repository, storage);
 
     ConsoleView view(
         rootPath,
@@ -49,7 +48,8 @@ int main(int argc, char* argv[])
         branchService,
         historyService,
         mergeService,
-        remoteService
+        remoteService,
+        resetService
     );
 
     view.run();

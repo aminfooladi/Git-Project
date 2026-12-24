@@ -4,6 +4,7 @@
 #include <string>
 #include "../DataStructures/BST.h"
 #include "../DataStructures/BranchTree.h"
+#include "../DataStructures/MyStack.h"
 #include "Commit.h"
 #include "RefTable.h"
 #include "StagingArea.h"
@@ -24,6 +25,8 @@ private:
     StagingArea stagingArea;
     Config config;
     MergeState mergeState;
+
+    MyStack<string> undoStack;
 
 public:
     Repository();
@@ -61,6 +64,9 @@ public:
 
     bool isInitialized() const;
     bool hasCommits() const;
+
+    MyStack<string>& getUndoStack();
+    const MyStack<string>& getUndoStack() const;
 };
 
 #endif

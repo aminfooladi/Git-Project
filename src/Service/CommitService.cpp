@@ -40,7 +40,7 @@ string CommitService::commit(const string& message)
     {
         throw CommitException("Nothing to commit; staging area is empty.");
     }
-
+    ServiceUtils::recordUndo(repository, storage);
     string parentId = repository.getHeadCommitId();
     const Commit* parent = parentId.empty() ? nullptr : repository.findCommit(parentId);
     long long timestamp = chrono::system_clock::to_time_t(chrono::system_clock::now());
@@ -171,7 +171,7 @@ string CommitService::commitWithSecondParent(const string& message, const string
     {
         throw CommitException("Nothing to commit; staging area is empty.");
     }
-
+    ServiceUtils::recordUndo(repository, storage);
     string parentId = repository.getHeadCommitId();
     const Commit* parent = parentId.empty() ? nullptr : repository.findCommit(parentId);
     long long timestamp = chrono::system_clock::to_time_t(chrono::system_clock::now());

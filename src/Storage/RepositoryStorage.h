@@ -36,6 +36,9 @@ public:
     bool loadFileContent(const string& commitId,
         const string& path,
         string& content) const override;
+
+    bool saveUndoStack(const MyArrayList<string>& stack) override;
+    bool loadUndoStack(MyArrayList<string>& stack) override;
 };
 
 #endif

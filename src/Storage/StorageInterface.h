@@ -29,6 +29,9 @@ public:
     virtual bool loadFileContent(const string& commitId,
         const string& path,
         string& content) const = 0;
+
+    virtual bool saveUndoStack(const MyArrayList<string>& stack) = 0;
+    virtual bool loadUndoStack(MyArrayList<string>& stack) = 0;
 };
 
 #endif

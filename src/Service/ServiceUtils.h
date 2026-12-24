@@ -9,6 +9,7 @@
 #include "../Storage/StorageInterface.h"
 #include "../Storage/FileManager.h"
 #include "../Algorithms/Hasher.h"
+#include "../DataStructures/MyStack.h"
 #include "VcsException.h"
 using namespace std;
 
@@ -132,6 +133,40 @@ namespace ServiceUtils
         }
 
         return false;
+    }
+
+    inline void recordUndo(Repository& repository, StorageInterface& storage)
+    {
+        if (repository.isDetachedHead())
+        {
+            return;
+        }
+
+        string branch = repository.getHeadBranch();
+        string currentCommit = repository.getHeadCommitId();
+
+        if (branch.empty() || currentCommit.empty())
+        {
+            return;
+        }
+
+        string entry = branch + " " + currentCommit;
+        repository.getUndoStack().push(entry);
+
+        MyArrayList<string> stack;
+        MyStack<string> temp = repository.getUndoStack();
+
+        while (!temp.isEmpty())
+        {
+            stack.pushBack(temp.pop());
+        }
+
+        for (size_t i = 0; i < stack.size(); ++i)
+        {
+            repository.getUndoStack().push(stack[i]);
+        }
+
+        storage.saveUndoStack(stack);
     }
 }
 

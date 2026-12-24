@@ -9,5 +9,6 @@
 #include "HistoryService.h"
 #include "MergeService.h"
 #include "RemoteService.h"
+#include "ResetService.h"
 
 #endif

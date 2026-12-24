@@ -182,3 +182,13 @@ bool Repository::hasCommits() const
 {
     return !commits.isEmpty();
 }
+
+MyStack<string>& Repository::getUndoStack()
+{
+    return undoStack;
+}
+
+const MyStack<string>& Repository::getUndoStack() const
+{
+    return undoStack;
+}

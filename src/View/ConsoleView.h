@@ -18,6 +18,7 @@ private:
     HistoryService& historyService;
     MergeService& mergeService;
     RemoteService& remoteService;
+    ResetService& resetService;
 
     void printHelp(ostream& out) const;
     void printPrompt(ostream& out) const;
@@ -34,7 +35,8 @@ public:
         BranchService& branch,
         HistoryService& history,
         MergeService& merge,
-        RemoteService& remote);
+        RemoteService& remote,
+        ResetService& resetService);
 
     void run(istream& in = cin, ostream& out = cout);
 };
