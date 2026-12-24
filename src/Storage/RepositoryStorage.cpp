@@ -181,6 +181,7 @@ namespace
 
         if (!writeLine(out, commit.getHash()) ||
             !writeLine(out, commit.getParentHash()) ||
+            !writeLine(out, commit.getSecondParentHash()) ||
             !writeLine(out, commit.getAuthor()) ||
             !writeNumber(out, commit.getTimestamp()) ||
             !writeLine(out, commit.getMessage()))
@@ -221,11 +222,12 @@ namespace
             return false;
         }
 
-        string hash, parent, author, message;
+        string hash, parent, secondParent, author, message;
         long long timestamp = 0;
 
         if (!readLine(in, hash) ||
             !readLine(in, parent) ||
+            !readLine(in, secondParent) ||
             !readLine(in, author) ||
             !readNumber(in, timestamp) ||
             !readLine(in, message))
@@ -240,7 +242,7 @@ namespace
             return false;
         }
 
-        Commit loaded(hash, parent, author, timestamp, message);
+        Commit loaded(hash, parent, secondParent, author, timestamp, message);
 
         for (long long i = 0; i < count; ++i)
         {

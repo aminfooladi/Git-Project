@@ -4,7 +4,22 @@
 #include "ServiceUtils.h"
 #include "../Algorithms/DiffEngine.h"
 #include "../DataStructures/MyHashMap.h"
+#include "../DataStructures/MyPriorityQueue.h"
 #include <filesystem>
+
+namespace
+{
+    struct LcaQueueEntry
+    {
+        long long time;
+        string id;
+
+        bool operator<(const LcaQueueEntry& other) const
+        {
+            return time < other.time;
+        }
+    };
+}
 
 namespace
 {
@@ -43,38 +58,66 @@ MergeService::MergeService(Repository& repo, StorageInterface& store)
 string MergeService::findLca(const string& first, const string& second) const
 {
     MyHashMap<string, bool> ancestors;
-    string id = first;
+    MyPriorityQueue<LcaQueueEntry> queue;
 
-    while (!id.empty())
+    queue.push({ 0, first });
+
+    while (!queue.isEmpty())
     {
-        ancestors.insert(id, true);
-        const Commit* commit = repository.findCommit(id);
+        LcaQueueEntry entry = queue.pop();
+
+        if (ancestors.contains(entry.id))
+        {
+            continue;
+        }
+
+        ancestors.insert(entry.id, true);
+
+        const Commit* commit = repository.findCommit(entry.id);
 
         if (!commit)
         {
-            throw MergeException("Broken first-parent history.");
+            continue;
         }
 
-        id = commit->getParentHash();
+        if (!commit->getParentHash().empty())
+        {
+            queue.push({ 0, commit->getParentHash() });
+        }
+
+        if (!commit->getSecondParentHash().empty())
+        {
+            queue.push({ 0, commit->getSecondParentHash() });
+        }
     }
 
-    id = second;
+    queue.push({ 0, second });
 
-    while (!id.empty())
+    while (!queue.isEmpty())
     {
-        if (ancestors.contains(id))
+        LcaQueueEntry entry = queue.pop();
+
+        if (ancestors.contains(entry.id))
         {
-            return id;
+            return entry.id;
         }
 
-        const Commit* commit = repository.findCommit(id);
+        const Commit* commit = repository.findCommit(entry.id);
 
         if (!commit)
         {
-            throw MergeException("Broken second-parent history.");
+            continue;
         }
 
-        id = commit->getParentHash();
+        if (!commit->getParentHash().empty())
+        {
+            queue.push({ 0, commit->getParentHash() });
+        }
+
+        if (!commit->getSecondParentHash().empty())
+        {
+            queue.push({ 0, commit->getSecondParentHash() });
+        }
     }
 
     return "";
@@ -238,8 +281,10 @@ void MergeService::merge(const string& sourceBranch)
         storage.saveRepository(repository);
 
         CommitService commitService(repository, storage);
-        commitService.commit(
-            "Merge branch '" + sourceBranch + "' into '" + repository.getHeadBranch() + "'");
+        commitService.commitWithSecondParent(
+            "Merge branch '" + sourceBranch + "' into '" + repository.getHeadBranch() + "'",
+            theirsId
+        );
     }
     else
     {
@@ -328,6 +373,7 @@ void MergeService::resolve(const string& path, const string& choice)
     if (repository.getMergeState().areAllResolved())
     {
         string source = repository.getMergeState().getSourceBranch();
+        string theirsId = repository.getMergeState().getSourceHeadCommitId();
         repository.getMergeState().finish();
 
         if (!storage.saveRepository(repository))
@@ -336,8 +382,10 @@ void MergeService::resolve(const string& path, const string& choice)
         }
 
         CommitService commitService(repository, storage);
-        commitService.commit(
-            "Merge branch '" + source + "' into '" + repository.getHeadBranch() + "'");
+        commitService.commitWithSecondParent(
+            "Merge branch '" + source + "' into '" + repository.getHeadBranch() + "'",
+            theirsId
+        );
     }
     else if (!storage.saveRepository(repository))
     {

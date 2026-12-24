@@ -76,6 +76,8 @@ string Hasher::hashCommit(const Commit& commit)
     string content;
     content += commit.getParentHash();
     content.push_back('\n');
+    content += commit.getSecondParentHash();
+    content.push_back('\n');
 
     MyArrayList<string> paths = commit.getFiles().getKeysInOrder();
 

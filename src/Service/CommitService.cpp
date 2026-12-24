@@ -145,6 +145,138 @@ string CommitService::commit(const string& message)
     return next.getHash();
 }
 
+string CommitService::commitWithSecondParent(const string& message, const string& secondParentHash)
+{
+    if (!storage.isInitialized())
+    {
+        throw CommitException("Not a mygit repository.");
+    }
+
+    if (repository.isDetachedHead())
+    {
+        throw CommitException("Cannot commit in detached HEAD.");
+    }
+
+    if (message.empty())
+    {
+        throw CommitException("Commit message cannot be empty.");
+    }
+
+    if (!repository.getConfig().hasUser() || !repository.getConfig().isValidEmail())
+    {
+        throw CommitException("Run git register before committing.");
+    }
+
+    if (repository.getStagingArea().isEmpty())
+    {
+        throw CommitException("Nothing to commit; staging area is empty.");
+    }
+
+    string parentId = repository.getHeadCommitId();
+    const Commit* parent = parentId.empty() ? nullptr : repository.findCommit(parentId);
+    long long timestamp = chrono::system_clock::to_time_t(chrono::system_clock::now());
+
+    Commit next(
+        "pending",
+        parentId,
+        secondParentHash,
+        repository.getConfig().getUserName() + " <" + repository.getConfig().getUserEmail() + ">",
+        timestamp,
+        message
+    );
+
+    if (parent)
+    {
+        MyArrayList<string> paths = parent->getFiles().getKeysInOrder();
+
+        for (size_t i = 0; i < paths.size(); ++i)
+        {
+            const TrackedFile* old = parent->findFile(paths[i]);
+            const StagingEntry* staged = repository.getStagingArea().find(paths[i]);
+
+            if (staged && staged->getChangeType() == "DELETED")
+            {
+                continue;
+            }
+
+            if (staged && staged->getChangeType() != "DELETED")
+            {
+                continue;
+            }
+
+            if (old->hasCopy())
+            {
+                next.addFile(TrackedFile(old->getPath(), old->getHash(), parentId, false));
+            }
+            else
+            {
+                next.addFile(*old);
+            }
+        }
+    }
+
+    MyArrayList<string> stagedPaths = repository.getStagingArea().getPathsInOrder();
+
+    for (size_t i = 0; i < stagedPaths.size(); ++i)
+    {
+        const StagingEntry* entry = repository.getStagingArea().find(stagedPaths[i]);
+
+        if (entry->getChangeType() == "DELETED")
+        {
+            next.removeFile(stagedPaths[i]);
+            continue;
+        }
+
+        next.addFile(TrackedFile(entry->getPath(), entry->getHash(), "", true));
+    }
+
+    next.setHash(Hasher::hashCommit(next));
+
+    if (!repository.addCommit(next))
+    {
+        throw CommitException("Could not register new commit.");
+    }
+
+    if (!repository.getBranches().addCommit(repository.getHeadBranch(), next.getHash()))
+    {
+        throw CommitException("Could not update branch history.");
+    }
+
+    repository.getReferences().set(repository.getHeadBranch(), next.getHash());
+
+    MyArrayList<string> toWrite = repository.getStagingArea().getPathsInOrder();
+
+    for (size_t i = 0; i < toWrite.size(); ++i)
+    {
+        const StagingEntry* entry = repository.getStagingArea().find(toWrite[i]);
+
+        if (entry->getChangeType() == "DELETED")
+        {
+            continue;
+        }
+
+        string content;
+        string stagedPath = storage.getMetadataPath() + "/staging/files/" + entry->getPath();
+
+        if (!FileManager::readFile(stagedPath, content) ||
+            !storage.saveFileContent(next.getHash(), entry->getPath(), content))
+        {
+            throw CommitException("Could not store committed file: " + entry->getPath());
+        }
+    }
+
+    repository.getStagingArea().clear();
+    FileManager::removeDirectory(storage.getMetadataPath() + "/staging/files");
+    FileManager::createDirectories(storage.getMetadataPath() + "/staging/files");
+
+    if (!storage.saveRepository(repository))
+    {
+        throw CommitException("Commit was created but repository metadata could not be saved.");
+    }
+
+    return next.getHash();
+}
+
 string CommitService::revert(const string& commitId)
 {
     if (repository.isDetachedHead())

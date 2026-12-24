@@ -16,6 +16,7 @@ public:
     CommitService(Repository& repo, StorageInterface& store);
 
     string commit(const string& message);
+    string commitWithSecondParent(const string& message, const string& secondParentHash);
     string revert(const string& commitId);
 };
 

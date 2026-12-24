@@ -27,6 +27,17 @@ namespace
             return time < other.time;
         }
     };
+
+    struct LogEntry
+    {
+        long long time;
+        string id;
+
+        bool operator<(const LogEntry& other) const
+        {
+            return time < other.time;
+        }
+    };
 }
 
 namespace
@@ -83,16 +94,38 @@ string HistoryService::log() const
         return "No commits yet\n";
     }
 
-    ostringstream out;
-    string id = repository.getHeadCommitId();
+    MyPriorityQueue<LogEntry> queue;
+    MyHashMap<string, bool> visited;
 
-    while (!id.empty())
+    string headId = repository.getHeadCommitId();
+    const Commit* head = repository.findCommit(headId);
+
+    if (head)
     {
-        const Commit* commit = repository.findCommit(id);
+        LogEntry entry;
+        entry.time = head->getTimestamp();
+        entry.id = headId;
+        queue.push(entry);
+    }
+
+    ostringstream out;
+
+    while (!queue.isEmpty())
+    {
+        LogEntry entry = queue.pop();
+
+        if (visited.contains(entry.id))
+        {
+            continue;
+        }
+
+        visited.insert(entry.id, true);
+
+        const Commit* commit = repository.findCommit(entry.id);
 
         if (!commit)
         {
-            throw RepositoryException("Broken commit history: missing parent commit.");
+            continue;
         }
 
         out << "commit " << commit->getHash() << '\n';
@@ -100,7 +133,31 @@ string HistoryService::log() const
         out << "Date: " << commit->getTimestamp() << '\n';
         out << "    " << commit->getMessage() << "\n\n";
 
-        id = commit->getParentHash();
+        if (!commit->getParentHash().empty())
+        {
+            const Commit* parent = repository.findCommit(commit->getParentHash());
+
+            if (parent)
+            {
+                LogEntry parentEntry;
+                parentEntry.time = parent->getTimestamp();
+                parentEntry.id = commit->getParentHash();
+                queue.push(parentEntry);
+            }
+        }
+
+        if (!commit->getSecondParentHash().empty())
+        {
+            const Commit* secondParent = repository.findCommit(commit->getSecondParentHash());
+
+            if (secondParent)
+            {
+                LogEntry secondEntry;
+                secondEntry.time = secondParent->getTimestamp();
+                secondEntry.id = commit->getSecondParentHash();
+                queue.push(secondEntry);
+            }
+        }
     }
 
     return out.str();
