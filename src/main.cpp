@@ -39,6 +39,7 @@ int main(int argc, char* argv[])
     MergeService mergeService(repository, storage);
     RemoteService remoteService(repository, storage);
     ResetService resetService(repository, storage);
+    FileManagerService fileManagerService(repository, storage);
 
     ConsoleView view(
         rootPath,
@@ -49,7 +50,8 @@ int main(int argc, char* argv[])
         historyService,
         mergeService,
         remoteService,
-        resetService
+        resetService,
+        fileManagerService
     );
 
     view.run();

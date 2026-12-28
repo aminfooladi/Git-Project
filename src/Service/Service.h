@@ -10,5 +10,6 @@
 #include "MergeService.h"
 #include "RemoteService.h"
 #include "ResetService.h"
+#include "FileManagerService.h"
 
 #endif

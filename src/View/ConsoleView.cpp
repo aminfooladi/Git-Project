@@ -11,7 +11,8 @@ ConsoleView::ConsoleView(const string& path,
     HistoryService& history,
     MergeService& merge,
     RemoteService& remote,
-    ResetService& reset)
+    ResetService& reset,
+    FileManagerService& fileManager)
     : rootPath(path),
     repositoryService(repository),
     workspaceService(workspace),
@@ -20,7 +21,8 @@ ConsoleView::ConsoleView(const string& path,
     historyService(history),
     mergeService(merge),
     remoteService(remote),
-    resetService(reset)
+    resetService(reset),
+    fileManagerService(fileManager)
 {
 }
 
@@ -84,7 +86,16 @@ MyArrayList<string> ConsoleView::splitCommand(const string& line)
 
 void ConsoleView::printPrompt(ostream& out) const
 {
-    out << rootPath << "> ";
+    string dir = fileManagerService.getCurrentDirectory();
+
+    if (dir == "/")
+    {
+        out << rootPath << "> ";
+    }
+    else
+    {
+        out << rootPath << "/" << dir << "> ";
+    }
 }
 
 void ConsoleView::printHelp(ostream& out) const
@@ -121,7 +132,16 @@ void ConsoleView::printHelp(ostream& out) const
         << "  git diff [--staged] [<path>]\n"
         << "  git blocks <path>\n"
         << "  git reset [--soft | --mixed | --hard] <commit_id>\n"
-        << "  git reset --undo\n";
+        << "  git reset --undo\n"
+        << "File commands:\n"
+        << "  touch <file>\n"
+        << "  write [-a] <file> \"<text>\"\n"
+        << "  cat <file>\n"
+        << "  mkdir <dir>\n"
+        << "  cd <dir>\n"
+        << "  ls [<dir>]\n"
+        << "  rm [-r] <path>\n"
+        << "  tree [<dir>]\n";
 }
 
 bool ConsoleView::requireRepository(ostream& out) const
@@ -176,6 +196,118 @@ bool ConsoleView::execute(const MyArrayList<string>& args, ostream& out)
         }
 
         return false;
+    }
+
+    if (args[0] == "touch" || args[0] == "write" || args[0] == "cat" ||
+        args[0] == "mkdir" || args[0] == "cd" || args[0] == "ls" ||
+        args[0] == "rm" || args[0] == "tree")
+    {
+        try
+        {
+            if (args[0] == "touch")
+            {
+                if (args.size() != 2)
+                {
+                    out << "Error: Usage: touch <file>\n";
+                    return true;
+                }
+
+                fileManagerService.touch(args[1]);
+                out << "File created: " << args[1] << "\n";
+            }
+            else if (args[0] == "write")
+            {
+                if (args.size() == 3)
+                {
+                    fileManagerService.write(args[1], args[2], false);
+                    out << "File written: " << args[1] << "\n";
+                }
+                else if (args.size() == 4 && args[1] == "-a")
+                {
+                    fileManagerService.write(args[2], args[3], true);
+                    out << "File appended: " << args[2] << "\n";
+                }
+                else
+                {
+                    out << "Error: Usage: write [-a] <file> \"<text>\"\n";
+                }
+            }
+            else if (args[0] == "cat")
+            {
+                if (args.size() != 2)
+                {
+                    out << "Error: Usage: cat <file>\n";
+                    return true;
+                }
+
+                out << fileManagerService.cat(args[1]);
+            }
+            else if (args[0] == "mkdir")
+            {
+                if (args.size() != 2)
+                {
+                    out << "Error: Usage: mkdir <dir>\n";
+                    return true;
+                }
+
+                fileManagerService.makeDirectory(args[1]);
+                out << "Directory created: " << args[1] << "\n";
+            }
+            else if (args[0] == "cd")
+            {
+                if (args.size() != 2)
+                {
+                    out << "Error: Usage: cd <dir>\n";
+                    return true;
+                }
+
+                fileManagerService.changeDirectory(args[1]);
+                out << "Current directory: " << fileManagerService.getCurrentDirectory() << "\n";
+            }
+            else if (args[0] == "ls")
+            {
+                string path = (args.size() == 2) ? args[1] : "";
+                out << fileManagerService.list(path);
+            }
+            else if (args[0] == "rm")
+            {
+                bool recursive = false;
+                string path;
+
+                if (args.size() == 2)
+                {
+                    path = args[1];
+                }
+                else if (args.size() == 3 && args[1] == "-r")
+                {
+                    recursive = true;
+                    path = args[2];
+                }
+                else
+                {
+                    out << "Error: Usage: rm [-r] <path>\n";
+                    return true;
+                }
+
+                fileManagerService.remove(path, recursive);
+                out << "Removed: " << path << "\n";
+            }
+            else if (args[0] == "tree")
+            {
+                string path = (args.size() == 2) ? args[1] : "";
+                out << fileManagerService.tree(path);
+            }
+        }
+        catch (const VcsException& error)
+        {
+            out << "Error: " << error.what() << "\n";
+        }
+        catch (const exception& error)
+        {
+            out << "Error: " << error.what() << "\n";
+        }
+
+        return true;
     }
 
     if (args[0] != "git")

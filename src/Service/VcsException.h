@@ -61,4 +61,12 @@ public:
     }
 };
 
+class FileManagerException : public VcsException
+{
+public:
+    explicit FileManagerException(const string& message)
+        : VcsException(message) {
+    }
+};
+
 #endif
