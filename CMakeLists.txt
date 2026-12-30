@@ -13,10 +13,29 @@ set(OPENSSL_ROOT_DIR "C:/src/vcpkg/installed/x64-windows")
 
 find_package(OpenSSL REQUIRED)
 
+set(CURL_ROOT "C:/src/vcpkg/installed/x64-windows")
+
+find_path(CURL_INCLUDE_DIR
+    NAMES curl/curl.h
+    PATHS "${CURL_ROOT}/include"
+    NO_DEFAULT_PATH
+)
+
+find_library(CURL_LIBRARY
+    NAMES libcurl curl
+    PATHS "${CURL_ROOT}/lib"
+    NO_DEFAULT_PATH
+)
+
+if(NOT CURL_INCLUDE_DIR OR NOT CURL_LIBRARY)
+    message(FATAL_ERROR "CURL not found under ${CURL_ROOT}")
+endif()
+
 add_executable(mygit
     src/main.cpp
     src/Algorithms/Hasher.cpp
     src/Algorithms/DiffEngine.cpp
+    src/Algorithms/MerkleTree.cpp
     src/Core/Repository.cpp
     src/Core/Commit.cpp
     src/Core/TrackedFile.cpp
@@ -28,6 +47,8 @@ add_executable(mygit
     src/Core/MergeState.cpp
     src/Core/Conflict.cpp
     src/Core/PullRequest.cpp
+    src/DataStructures/MyTrie.cpp
+    src/DataStructures/FileTree.cpp
     src/Storage/RepositoryStorage.cpp
     src/Storage/FileManager.cpp
     src/Service/RepositoryService.cpp
@@ -37,8 +58,20 @@ add_executable(mygit
     src/Service/HistoryService.cpp
     src/Service/MergeService.cpp
     src/Service/RemoteService.cpp
+    src/Service/ResetService.cpp
+    src/Service/FileManagerService.cpp
+    src/Service/HttpClient.cpp
+    src/Service/BotService.cpp
     src/View/ConsoleView.cpp
- "src/DataStructures/MyTrie.h" "src/DataStructures/MyTrie.cpp" "src/Algorithms/MerkleTree.h" "src/Algorithms/MerkleTree.cpp" "src/DataStructures/MyStack.h" "src/Service/ResetService.h" "src/Service/ResetService.cpp" "src/DataStructures/FileTree.h" "src/DataStructures/FileTree.cpp" "src/Service/FileManagerService.h" "src/Service/FileManagerService.cpp")
+)
 
-target_include_directories(mygit PRIVATE src)
-target_link_libraries(mygit PRIVATE OpenSSL::Crypto OpenSSL::SSL)
+target_compile_definitions(mygit PRIVATE NOMINMAX _HAS_STD_BYTE=0)
+target_include_directories(mygit PRIVATE
+    src
+    "${CURL_INCLUDE_DIR}"
+)
+target_link_libraries(mygit PRIVATE
+    OpenSSL::Crypto
+    OpenSSL::SSL
+    "${CURL_LIBRARY}"
+)

@@ -2,9 +2,11 @@
 #include <Windows.h>
 #include <string>
 #include <filesystem>
+#include <cstdlib>
 #include "Core/Repository.h"
 #include "Storage/RepositoryStorage.h"
 #include "Service/Service.h"
+#include "Service/BotService.h"
 #include "View/ConsoleView.h"
 using namespace std;
 
@@ -54,6 +56,23 @@ int main(int argc, char* argv[])
         fileManagerService
     );
 
+    string botToken = getenv("MYGIT_BOT_TOKEN") ? getenv("MYGIT_BOT_TOKEN") : "";
+    string allowedUsers = getenv("MYGIT_BOT_USERS") ? getenv("MYGIT_BOT_USERS") : "";
+
+    BotService botService(repository, storage);
+
+    if (!botToken.empty() && !allowedUsers.empty())
+    {
+        cerr << "Starting Bale bot..." << endl;
+        botService.start(botToken, allowedUsers);
+    }
+    else
+    {
+        cerr << "Bot not started (missing MYGIT_BOT_TOKEN or MYGIT_BOT_USERS)." << endl;
+    }
+
     view.run();
+
+    botService.stop();
     return 0;
 }

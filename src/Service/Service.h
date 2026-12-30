@@ -11,5 +11,7 @@
 #include "RemoteService.h"
 #include "ResetService.h"
 #include "FileManagerService.h"
+#include "HttpClient.h"
+#include "BotService.h"
 
 #endif
