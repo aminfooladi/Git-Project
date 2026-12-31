@@ -12,7 +12,8 @@ ConsoleView::ConsoleView(const string& path,
     MergeService& merge,
     RemoteService& remote,
     ResetService& reset,
-    FileManagerService& fileManager)
+    FileManagerService& fileManager,
+    AiService& ai)
     : rootPath(path),
     repositoryService(repository),
     workspaceService(workspace),
@@ -22,7 +23,8 @@ ConsoleView::ConsoleView(const string& path,
     mergeService(merge),
     remoteService(remote),
     resetService(reset),
-    fileManagerService(fileManager)
+    fileManagerService(fileManager),
+    aiService(ai)
 {
 }
 
@@ -110,6 +112,8 @@ void ConsoleView::printHelp(ostream& out) const
         << "  git ls-files\n"
         << "  git status\n"
         << "  git commit -m \"<message>\"\n"
+        << "  git commit --auto\n"
+        << "  git commit --voice\n"
         << "  git restore [--staged] <file_path>\n"
         << "  git log\n"
         << "  git show <commit_id>\n"
@@ -133,6 +137,7 @@ void ConsoleView::printHelp(ostream& out) const
         << "  git blocks <path>\n"
         << "  git reset [--soft | --mixed | --hard] <commit_id>\n"
         << "  git reset --undo\n"
+        << "  git explain\n"
         << "File commands:\n"
         << "  touch <file>\n"
         << "  write [-a] <file> \"<text>\"\n"
@@ -300,10 +305,12 @@ bool ConsoleView::execute(const MyArrayList<string>& args, ostream& out)
         }
         catch (const VcsException& error)
         {
+            lastError = error.what();
             out << "Error: " << error.what() << "\n";
         }
         catch (const exception& error)
         {
+            lastError = error.what();
             out << "Error: " << error.what() << "\n";
         }
 
@@ -408,12 +415,22 @@ bool ConsoleView::execute(const MyArrayList<string>& args, ostream& out)
             }
             else if (command == "commit")
             {
-                if (args.size() != 4 || args[2] != "-m")
+                if (args.size() == 4 && args[2] == "-m")
                 {
-                    throw VcsException("Usage: git commit -m \"<message>\"");
+                    out << "Commit created: " << commitService.commit(args[3]) << "\n";
                 }
-
-                out << "Commit created: " << commitService.commit(args[3]) << "\n";
+                else if (args.size() == 3 && args[2] == "--auto")
+                {
+                    out << "Commit created: " << commitService.commitAuto(aiService) << "\n";
+                }
+                else if (args.size() == 3 && args[2] == "--voice")
+                {
+                    out << "Commit created: " << commitService.commitVoice() << "\n";
+                }
+                else
+                {
+                    throw VcsException("Usage: git commit -m \"<message>\" | git commit --auto | git commit --voice");
+                }
             }
             else if (command == "restore")
             {
@@ -643,6 +660,22 @@ bool ConsoleView::execute(const MyArrayList<string>& args, ostream& out)
                 out << "Revert commit created: "
                     << commitService.revert(args[2]) << "\n";
             }
+            else if (command == "explain")
+            {
+                if (args.size() != 2)
+                {
+                    throw VcsException("Usage: git explain");
+                }
+
+                if (lastError.empty())
+                {
+                    out << "No error has occurred yet.\n";
+                }
+                else
+                {
+                    out << aiService.explainLastError(lastError);
+                }
+            }
             else if (command == "pull-request")
             {
                 if (args.size() == 3 && args[2] == "--list")
@@ -679,6 +712,8 @@ bool ConsoleView::execute(const MyArrayList<string>& args, ostream& out)
     }
     catch (const VcsException& error)
     {
+        lastError = error.what();
+
         string conflicts = mergeService.getConflicts();
 
         if (command == "merge" && !conflicts.empty())
@@ -694,6 +729,7 @@ bool ConsoleView::execute(const MyArrayList<string>& args, ostream& out)
     }
     catch (const exception& error)
     {
+        lastError = error.what();
         out << "Error: Invalid input or unexpected failure: "
             << error.what() << "\n";
     }

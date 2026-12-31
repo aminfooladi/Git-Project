@@ -42,6 +42,7 @@ int main(int argc, char* argv[])
     RemoteService remoteService(repository, storage);
     ResetService resetService(repository, storage);
     FileManagerService fileManagerService(repository, storage);
+    AiService aiService(repository, storage);
 
     ConsoleView view(
         rootPath,
@@ -53,7 +54,8 @@ int main(int argc, char* argv[])
         mergeService,
         remoteService,
         resetService,
-        fileManagerService
+        fileManagerService,
+        aiService
     );
 
     string botToken = getenv("MYGIT_BOT_TOKEN") ? getenv("MYGIT_BOT_TOKEN") : "";

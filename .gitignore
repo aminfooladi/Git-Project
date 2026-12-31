@@ -21,3 +21,8 @@ Makefile
 *.o
 *.pdb
 *.ilk
+
+tests/
+out/
+bot_config.txt
+.env

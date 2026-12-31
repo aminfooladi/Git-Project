@@ -62,6 +62,7 @@ add_executable(mygit
     src/Service/FileManagerService.cpp
     src/Service/HttpClient.cpp
     src/Service/BotService.cpp
+    src/Service/AiService.cpp
     src/View/ConsoleView.cpp
 )
 

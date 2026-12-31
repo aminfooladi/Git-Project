@@ -13,5 +13,6 @@
 #include "FileManagerService.h"
 #include "HttpClient.h"
 #include "BotService.h"
+#include "AiService.h"
 
 #endif

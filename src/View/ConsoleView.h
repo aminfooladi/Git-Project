@@ -20,6 +20,8 @@ private:
     RemoteService& remoteService;
     ResetService& resetService;
     FileManagerService& fileManagerService;
+    AiService& aiService;
+    string lastError;
 
     void printHelp(ostream& out) const;
     void printPrompt(ostream& out) const;
@@ -38,7 +40,8 @@ public:
         MergeService& merge,
         RemoteService& remote,
         ResetService& resetService,
-        FileManagerService& fileManager);
+        FileManagerService& fileManager,
+        AiService& ai);
 
     void run(istream& in = cin, ostream& out = cout);
 };

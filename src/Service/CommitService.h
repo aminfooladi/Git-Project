@@ -6,6 +6,8 @@
 #include "../Storage/StorageInterface.h"
 using namespace std;
 
+class AiService;
+
 class CommitService
 {
 private:
@@ -17,6 +19,8 @@ public:
 
     string commit(const string& message);
     string commitWithSecondParent(const string& message, const string& secondParentHash);
+    string commitAuto(AiService& ai);
+    string commitVoice();
     string revert(const string& commitId);
 };
 

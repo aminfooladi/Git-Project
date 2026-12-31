@@ -9,6 +9,7 @@ class HttpClient
 public:
     static string get(const string& url);
     static string post(const string& url, const string& body);
+    static string post(const string& url, const string& body, const string& apiKey);
 };
 
 #endif

@@ -1,8 +1,11 @@
 #include "CommitService.h"
 #include "ServiceUtils.h"
 #include "WorkspaceService.h"
+#include "AiService.h"
 #include <filesystem>
 #include <chrono>
+#include <cstdlib>
+#include <fstream>
 
 CommitService::CommitService(Repository& repo, StorageInterface& store)
     : repository(repo), storage(store)
@@ -420,4 +423,134 @@ string CommitService::revert(const string& commitId)
     }
 
     return commit("Revert \"" + target->getMessage() + "\"");
+}
+
+string CommitService::commitAuto(AiService& ai)
+{
+    if (!storage.isInitialized())
+    {
+        throw CommitException("Not a mygit repository.");
+    }
+
+    if (repository.isDetachedHead())
+    {
+        throw CommitException("Cannot commit in detached HEAD.");
+    }
+
+    if (repository.getMergeState().isActive())
+    {
+        throw CommitException("A merge is in progress; finish or abort it first.");
+    }
+
+    if (!repository.getConfig().hasUser() || !repository.getConfig().isValidEmail())
+    {
+        throw CommitException("Run git register before committing.");
+    }
+
+    if (repository.getStagingArea().isEmpty())
+    {
+        throw CommitException("Nothing to commit; staging area is empty.");
+    }
+
+    string message = ai.generateCommitMessage();
+    return commit(message);
+}
+
+string CommitService::commitVoice()
+{
+    if (!storage.isInitialized())
+    {
+        throw CommitException("Not a mygit repository.");
+    }
+
+    if (repository.isDetachedHead())
+    {
+        throw CommitException("Cannot commit in detached HEAD.");
+    }
+
+    if (repository.getMergeState().isActive())
+    {
+        throw CommitException("A merge is in progress; finish or abort it first.");
+    }
+
+    if (!repository.getConfig().hasUser() || !repository.getConfig().isValidEmail())
+    {
+        throw CommitException("Run git register before committing.");
+    }
+
+    if (repository.getStagingArea().isEmpty())
+    {
+        throw CommitException("Nothing to commit; staging area is empty.");
+    }
+
+    string voicePath = getenv("MYGIT_VOICE") ? getenv("MYGIT_VOICE") : "";
+
+    if (voicePath.empty())
+    {
+        throw CommitException("MYGIT_VOICE environment variable is not set.");
+    }
+
+    string requestPath = storage.getMetadataPath() + "/VOICE_REQUEST.txt";
+    ofstream out(requestPath, ios::binary | ios::trunc);
+
+    if (!out)
+    {
+        throw CommitException("Could not create VOICE_REQUEST.txt.");
+    }
+
+    MyArrayList<string> stagedPaths = repository.getStagingArea().getPathsInOrder();
+
+    for (size_t i = 0; i < stagedPaths.size(); ++i)
+    {
+        const StagingEntry* entry = repository.getStagingArea().find(stagedPaths[i]);
+        out << entry->getChangeType() << " " << entry->getPath() << "\n";
+
+        if (entry->getChangeType() != "DELETED")
+        {
+            string content;
+            string stagedPath = storage.getMetadataPath() + "/staging/files/" + entry->getPath();
+
+            if (FileManager::readFile(stagedPath, content))
+            {
+                out << "--- new content ---\n";
+                out << content << "\n";
+            }
+        }
+    }
+
+    out.close();
+
+    string command = "python \"" + voicePath + "\" \"" + requestPath + "\"";
+    FILE* pipe = _popen(command.c_str(), "r");
+
+    if (!pipe)
+    {
+        throw CommitException("Could not execute mygit-voice.");
+    }
+
+    char buffer[256];
+    string message;
+
+    while (fgets(buffer, sizeof(buffer), pipe) != nullptr)
+    {
+        message += buffer;
+    }
+
+    int exitCode = _pclose(pipe) >> 8;
+
+    if (exitCode == 0)
+    {
+        FileManager::removeFile(requestPath);
+        return commit(message);
+    }
+    else if (exitCode == 1)
+    {
+        FileManager::removeFile(requestPath);
+        throw CommitException("Voice commit cancelled.");
+    }
+    else
+    {
+        FileManager::removeFile(requestPath);
+        throw CommitException("Voice commit failed.");
+    }
 }

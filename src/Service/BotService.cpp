@@ -70,7 +70,7 @@ void BotService::pollLoop()
 
             if (data.contains("ok") && data["ok"].get<bool>() == false)
             {
-                cerr << "Telegram API error: " << response << endl;
+                cerr << "Bale API error: " << response << endl;
             }
             else if (data.contains("result") && data["result"].is_array())
             {
