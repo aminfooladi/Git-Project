@@ -116,47 +116,12 @@ size_t MerkleTree::getBlockSize() const
     return blockSize;
 }
 
-void MerkleTree::collectChangedBlocks(Node* node,
-    const MyArrayList<string>& oldLeafHashes,
-    const MyArrayList<string>& newLeafHashes,
-    size_t startIndex,
-    size_t endIndex,
-    MyArrayList<size_t>& changedIndices) const
-{
-    if (node == nullptr || startIndex >= endIndex)
-    {
-        return;
-    }
-
-    if (startIndex + 1 == endIndex)
-    {
-        if (startIndex >= oldLeafHashes.size() ||
-            startIndex >= newLeafHashes.size() ||
-            oldLeafHashes[startIndex] != newLeafHashes[startIndex])
-        {
-            changedIndices.pushBack(startIndex);
-        }
-
-        return;
-    }
-
-    size_t mid = startIndex + (endIndex - startIndex) / 2;
-
-    collectChangedBlocks(node->left, oldLeafHashes, newLeafHashes,
-        startIndex, mid, changedIndices);
-    collectChangedBlocks(node->right, oldLeafHashes, newLeafHashes,
-        mid, endIndex, changedIndices);
-}
-
 MyArrayList<size_t> MerkleTree::getChangedBlocks(const string& oldContent,
     const string& newContent) const
 {
     MyArrayList<size_t> changedIndices;
 
     size_t maxBlocks = (max(oldContent.size(), newContent.size()) + blockSize - 1) / blockSize;
-
-    MyArrayList<string> oldLeafHashes;
-    MyArrayList<string> newLeafHashes;
 
     for (size_t i = 0; i < maxBlocks; ++i)
     {
@@ -170,15 +135,14 @@ MyArrayList<size_t> MerkleTree::getChangedBlocks(const string& oldContent,
             ? newContent.substr(newStart, min(blockSize, newContent.size() - newStart))
             : "";
 
-        oldLeafHashes.pushBack(Hasher::hashBlob(oldBlock));
-        newLeafHashes.pushBack(Hasher::hashBlob(newBlock));
+        string oldHash = Hasher::hashBlob(oldBlock);
+        string newHash = Hasher::hashBlob(newBlock);
+
+        if (oldHash != newHash)
+        {
+            changedIndices.pushBack(i);
+        }
     }
-
-    MerkleTree oldTree;
-    oldTree.buildFromContent(oldContent, blockSize);
-
-    collectChangedBlocks(oldTree.root, oldLeafHashes, newLeafHashes,
-        0, maxBlocks, changedIndices);
 
     return changedIndices;
 }
