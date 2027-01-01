@@ -23,10 +23,6 @@ private:
 
     Node* build(const MyArrayList<string>& leafHashes);
     void destroy(Node* node);
-    void collectChangedBlocks(Node* node, const MyArrayList<string>& oldLeafHashes,
-        const MyArrayList<string>& newLeafHashes,
-        size_t startIndex, size_t endIndex,
-        MyArrayList<size_t>& changedIndices) const;
 
 public:
     MerkleTree();

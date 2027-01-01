@@ -18,9 +18,16 @@ void MyTrie::destroy(TrieNode* node)
         return;
     }
 
-    for (int i = 0; i < 26; ++i)
+    MyArrayList<string> keys = node->children.getKeysInOrder();
+
+    for (size_t i = 0; i < keys.size(); ++i)
     {
-        destroy(node->children[i]);
+        TrieNode** child = node->children.get(keys[i]);
+
+        if (child != nullptr)
+        {
+            destroy(*child);
+        }
     }
 
     delete node;
@@ -39,20 +46,20 @@ void MyTrie::insert(const string& word, const string& commitId)
     for (size_t i = 0; i < word.size(); ++i)
     {
         char ch = static_cast<char>(tolower(static_cast<unsigned char>(word[i])));
+        string key(1, ch);
 
-        if (ch < 'a' || ch > 'z')
+        TrieNode** child = current->children.get(key);
+
+        if (child == nullptr)
         {
-            continue;
+            TrieNode* newChild = new TrieNode();
+            current->children.insert(key, newChild);
+            current = newChild;
         }
-
-        int index = ch - 'a';
-
-        if (current->children[index] == nullptr)
+        else
         {
-            current->children[index] = new TrieNode();
+            current = *child;
         }
-
-        current = current->children[index];
     }
 
     current->isEndOfWord = true;
@@ -66,20 +73,16 @@ MyTrie::TrieNode* MyTrie::findNode(const string& word) const
     for (size_t i = 0; i < word.size(); ++i)
     {
         char ch = static_cast<char>(tolower(static_cast<unsigned char>(word[i])));
+        string key(1, ch);
 
-        if (ch < 'a' || ch > 'z')
+        TrieNode** child = current->children.get(key);
+
+        if (child == nullptr)
         {
             return nullptr;
         }
 
-        int index = ch - 'a';
-
-        if (current->children[index] == nullptr)
-        {
-            return nullptr;
-        }
-
-        current = current->children[index];
+        current = *child;
     }
 
     return current;
@@ -100,9 +103,16 @@ void MyTrie::collectCommitIds(TrieNode* node, MyArrayList<string>& result) const
         }
     }
 
-    for (int i = 0; i < 26; ++i)
+    MyArrayList<string> keys = node->children.getKeysInOrder();
+
+    for (size_t i = 0; i < keys.size(); ++i)
     {
-        collectCommitIds(node->children[i], result);
+        TrieNode** child = node->children.get(keys[i]);
+
+        if (child != nullptr)
+        {
+            collectCommitIds(*child, result);
+        }
     }
 }
 

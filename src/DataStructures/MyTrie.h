@@ -3,6 +3,7 @@
 
 #include <string>
 #include "MyArrayList.h"
+#include "MyHashMap.h"
 using namespace std;
 
 class MyTrie
@@ -10,17 +11,13 @@ class MyTrie
 private:
     struct TrieNode
     {
-        TrieNode* children[26];
+        MyHashMap<string, TrieNode*> children;
         bool isEndOfWord;
         MyArrayList<string> commitIds;
 
         TrieNode()
             : isEndOfWord(false)
         {
-            for (int i = 0; i < 26; ++i)
-            {
-                children[i] = nullptr;
-            }
         }
     };
 

@@ -5,6 +5,7 @@
 #include <string>
 #include <stdexcept>
 #include "MyLinkedList.h"
+#include "MyArrayList.h"
 
 template <typename K, typename V>
 class MyHashMap
@@ -212,6 +213,25 @@ public:
     {
         for (std::size_t i = 0; i < bucketCount; ++i) buckets[i].clear();
         elementCount = 0;
+    }
+
+
+    MyArrayList<K> getKeysInOrder() const
+    {
+        MyArrayList<K> keys;
+
+        for (std::size_t i = 0; i < bucketCount; ++i)
+        {
+            typename MyLinkedList<Entry>::Node* current = buckets[i].getHead();
+
+            while (current != nullptr)
+            {
+                keys.pushBack(current->data.key);
+                current = current->next;
+            }
+        }
+
+        return keys;
     }
 };
 
