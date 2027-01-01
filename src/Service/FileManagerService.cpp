@@ -27,39 +27,41 @@ string FileManagerService::resolvePath(const string& path) const
         return currentDirectory;
     }
 
-    if (path == "..")
-    {
-        if (currentDirectory.empty())
-        {
-            return "";
-        }
-
-        size_t slash = currentDirectory.find_last_of('/');
-
-        if (slash == string::npos)
-        {
-            return "";
-        }
-
-        return currentDirectory.substr(0, slash);
-    }
-
     if (path == "/")
     {
         return "";
     }
 
+    string combined;
+
     if (path[0] == '/')
     {
-        return path.substr(1);
+        combined = path.substr(1);
     }
-
-    if (currentDirectory.empty())
+    else if (currentDirectory.empty())
     {
-        return path;
+        combined = path;
+    }
+    else
+    {
+        combined = currentDirectory + "/" + path;
     }
 
-    return currentDirectory + "/" + path;
+    filesystem::path normalized = filesystem::u8path(combined).lexically_normal();
+
+    string result = normalized.generic_u8string();
+
+    if (result == ".")
+    {
+        return "";
+    }
+
+    if (result.find("..") != string::npos)
+    {
+        throw FileManagerException("Path is outside the working area: " + path);
+    }
+
+    return result;
 }
 
 bool FileManagerService::isInsideRoot(const string& fullPath) const
